@@ -118,3 +118,6 @@ htmlcov/
 
 # Local development
 .dev/
+
+# Local Netlify folder
+.netlify

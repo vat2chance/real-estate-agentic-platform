@@ -1,0 +1,598 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String                 @id @default(cuid())
+  email                 String                 @unique
+  username              String                 @unique
+  passwordHash          String
+  firstName             String?
+  lastName              String?
+  avatar                String?
+  bio                   String?
+  phone                 String?
+  dateOfBirth           DateTime?
+  isVerified            Boolean                @default(false)
+  isActive              Boolean                @default(true)
+  lastLoginAt           DateTime?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  adClicks              AdClick[]
+  adImpressions         AdImpression[]
+  advertiserProfile     Advertiser?
+  comments              Comment[]
+  receivedMessages      DirectMessage[]        @relation("Receiver")
+  sentMessages          DirectMessage[]        @relation("Sender")
+  follows               Follow[]               @relation("UserFollows")
+  followers             Follow[]               @relation("UserFollowers")
+  groupChats            GroupChat[]
+  groupMemberships      GroupMember[]
+  groupMessages         GroupMessage[]
+  likes                 Like[]
+  notifications         Notification[]
+  posts                 Post[]
+  profile               Profile?
+  properties            Property[]
+  favorites             PropertyFavorite[]
+  videoChatParticipants VideoChatParticipant[]
+  videoChatSessions     VideoChatSession[]     @relation("Initiator")
+
+  @@map("users")
+}
+
+model Profile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  licenseNumber   String?
+  company         String?
+  experience      Int?
+  specializations String[]
+  languages       String[]
+  certifications  String[]
+  officeAddress   String?
+  officePhone     String?
+  website         String?
+  socialMedia     Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Property {
+  id           String             @id @default(cuid())
+  title        String
+  description  String
+  address      String
+  city         String
+  state        String
+  zipCode      String
+  price        Float
+  bedrooms     Int?
+  bathrooms    Float?
+  squareFeet   Int?
+  lotSize      Int?
+  yearBuilt    Int?
+  propertyType PropertyType
+  listingType  ListingType
+  status       PropertyStatus
+  features     String[]
+  images       String[]
+  agentId      String
+  mlsNumber    String?
+  latitude     Float?
+  longitude    Float?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  posts        Post[]
+  agent        User               @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  favorites    PropertyFavorite[]
+
+  @@map("properties")
+}
+
+model PropertyFavorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@map("property_favorites")
+}
+
+model Post {
+  id         String    @id @default(cuid())
+  content    String
+  images     String[]
+  tags       String[]
+  authorId   String
+  propertyId String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  comments   Comment[]
+  likes      Like[]
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  property   Property? @relation(fields: [propertyId], references: [id])
+
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  authorId  String
+  postId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@map("likes")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("UserFollows", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+model DirectMessage {
+  id         String   @id @default(cuid())
+  content    String
+  senderId   String
+  receiverId String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  receiver   User     @relation("Receiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender     User     @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("direct_messages")
+}
+
+model GroupChat {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  creatorId   String
+  isPrivate   Boolean        @default(false)
+  maxMembers  Int            @default(100)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  creator     User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  members     GroupMember[]
+  messages    GroupMessage[]
+
+  @@map("group_chats")
+}
+
+model GroupMember {
+  id       String    @id @default(cuid())
+  groupId  String
+  userId   String
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+  group    GroupChat @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@map("group_members")
+}
+
+model GroupMessage {
+  id        String    @id @default(cuid())
+  content   String
+  authorId  String
+  groupId   String
+  createdAt DateTime  @default(now())
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  group     GroupChat @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@map("group_messages")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model VideoChatSession {
+  id           String                 @id @default(cuid())
+  initiatorId  String
+  type         VideoChatType
+  status       VideoChatStatus
+  startedAt    DateTime               @default(now())
+  endedAt      DateTime?
+  participants VideoChatParticipant[]
+  initiator    User                   @relation("Initiator", fields: [initiatorId], references: [id], onDelete: Cascade)
+
+  @@map("video_chat_sessions")
+}
+
+model VideoChatParticipant {
+  id        String           @id @default(cuid())
+  sessionId String
+  userId    String
+  joinedAt  DateTime         @default(now())
+  leftAt    DateTime?
+  session   VideoChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@map("video_chat_participants")
+}
+
+model Advertiser {
+  id                       String           @id @default(cuid())
+  userId                   String           @unique
+  companyName              String
+  website                  String?
+  industry                 String
+  description              String?
+  logo                     String?
+  contactPerson            String
+  contactEmail             String
+  contactPhone             String?
+  billingAddress           String
+  billingCity              String
+  billingState             String
+  billingZipCode           String
+  billingCountry           String           @default("US")
+  taxId                    String?
+  paymentMethodType        String?
+  paymentMethodLast4       String?
+  paymentMethodExpiryMonth Int?
+  paymentMethodExpiryYear  Int?
+  status                   AdvertiserStatus @default(PENDING)
+  isVerified               Boolean          @default(false)
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  campaigns                AdCampaign[]
+  user                     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("advertisers")
+}
+
+model AdCampaign {
+  id                 String           @id @default(cuid())
+  advertiserId       String
+  name               String
+  description        String?
+  totalBudget        Float
+  dailyBudget        Float?
+  spentAmount        Float            @default(0)
+  startDate          DateTime
+  endDate            DateTime
+  status             AdCampaignStatus @default(DRAFT)
+  targetDemographics Json?
+  targetInterests    Json?
+  targetLocations    Json?
+  targetDevices      String[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  advertiser         Advertiser       @relation(fields: [advertiserId], references: [id], onDelete: Cascade)
+  ads                Ad[]
+  payments           Payment[]
+
+  @@map("ad_campaigns")
+}
+
+model Ad {
+  id               String         @id @default(cuid())
+  campaignId       String
+  title            String
+  description      String
+  imageUrl         String
+  targetUrl        String
+  placement        AdPlacement
+  type             AdType
+  status           AdStatus       @default(DRAFT)
+  pricingModel     PricingModel
+  basePrice        Float
+  cpmPrice         Float?
+  cpcPrice         Float?
+  cpaPrice         Float?
+  impressions      Int            @default(0)
+  clicks           Int            @default(0)
+  conversions      Int            @default(0)
+  spend            Float          @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  startDate        DateTime
+  endDate          DateTime
+  clickEvents      AdClick[]
+  impressionEvents AdImpression[]
+  campaign         AdCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("ads")
+}
+
+model AdClick {
+  id        String   @id @default(cuid())
+  adId      String
+  ipAddress String?
+  userAgent String?
+  referrer  String?
+  timestamp DateTime @default(now())
+  userId    String?
+  country   String?
+  state     String?
+  city      String?
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("ad_clicks")
+}
+
+model AdImpression {
+  id        String   @id @default(cuid())
+  adId      String
+  ipAddress String?
+  userAgent String?
+  referrer  String?
+  timestamp DateTime @default(now())
+  userId    String?
+  country   String?
+  state     String?
+  city      String?
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("ad_impressions")
+}
+
+model AdPricing {
+  id                String      @id @default(cuid())
+  placement         AdPlacement
+  type              AdType
+  basePrice         Float
+  minPrice          Float
+  maxPrice          Float
+  demandMultiplier  Float       @default(1.0)
+  seasonMultiplier  Float       @default(1.0)
+  qualityMultiplier Float       @default(1.0)
+  cpmPrice          Float?
+  cpcPrice          Float?
+  cpaPrice          Float?
+  isActive          Boolean     @default(true)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([placement, type])
+  @@map("ad_pricing")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  campaignId      String
+  amount          Float
+  currency        String        @default("USD")
+  status          PaymentStatus
+  transactionId   String?
+  paymentMethodId String
+  error           String?
+  processedAt     DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  campaign        AdCampaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  refunds         Refund[]
+
+  @@map("payments")
+}
+
+model Refund {
+  id            String       @id @default(cuid())
+  paymentId     String
+  amount        Float
+  status        RefundStatus
+  transactionId String?
+  reason        String?
+  processedAt   DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  payment       Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("refunds")
+}
+
+model WebhookReceipt {
+  id          String    @id @default(cuid())
+  eventId     String    @unique
+  eventType   String
+  processed   Boolean   @default(false)
+  processedAt DateTime?
+  error       String?
+  retryCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("webhook_receipts")
+}
+
+model ContactForm {
+  id         String   @id @default(cuid())
+  name       String
+  email      String
+  subject    String
+  message    String
+  status     String   @default("pending")
+  priority   String   @default("medium")
+  category   String?
+  assignedTo String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("contact_forms")
+}
+
+enum PropertyType {
+  SINGLE_FAMILY
+  MULTI_FAMILY
+  CONDO
+  TOWNHOUSE
+  LAND
+  COMMERCIAL
+  INDUSTRIAL
+  MIXED_USE
+}
+
+enum ListingType {
+  SALE
+  RENTAL
+  LEASE
+}
+
+enum PropertyStatus {
+  ACTIVE
+  PENDING
+  SOLD
+  RENTED
+  OFF_MARKET
+}
+
+enum GroupRole {
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+enum NotificationType {
+  NEW_FOLLOWER
+  NEW_LIKE
+  NEW_COMMENT
+  NEW_MESSAGE
+  PROPERTY_UPDATE
+  MARKET_UPDATE
+  SYSTEM
+}
+
+enum VideoChatType {
+  ONE_ON_ONE
+  GROUP
+}
+
+enum VideoChatStatus {
+  PENDING
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum AdvertiserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum AdCampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+  EXPIRED
+}
+
+enum AdPlacement {
+  HOMEPAGE_HERO
+  HOMEPAGE_SIDEBAR
+  HOMEPAGE_FEED
+  HOMEPAGE_BOTTOM
+  PROPERTY_DETAIL
+  PROPERTY_LISTING
+  PROPERTY_SEARCH
+  AGENT_PROFILE
+  AGENT_LISTING
+  NEWS_ARTICLE
+  NEWS_LISTING
+  MOBILE_BANNER
+  MOBILE_INTERSTITIAL
+  VIDEO_PRE_ROLL
+  VIDEO_MID_ROLL
+  VIDEO_POST_ROLL
+  EMAIL_HEADER
+  EMAIL_FOOTER
+  EMAIL_SIDEBAR
+}
+
+enum AdType {
+  BANNER
+  DISPLAY
+  VIDEO
+  SPONSORED_CONTENT
+  NATIVE
+  POPUP
+  INTERSTITIAL
+  FLOATING
+}
+
+enum PricingModel {
+  CPM
+  CPC
+  CPA
+  FIXED
+  DAILY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}

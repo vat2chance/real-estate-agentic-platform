@@ -8,7 +8,7 @@ import {
   UserGroupIcon, 
   HomeIcon, 
   CurrencyDollarIcon,
-  TrendingUpIcon,
+  ArrowTrendingUpIcon,
   EyeIcon
 } from '@heroicons/react/24/outline'
 
@@ -146,7 +146,7 @@ export default function AnalyticsPage() {
             <StatCard
               title="Avg Response Time"
               value={`${analyticsData.responseTime}h`}
-              icon={TrendingUpIcon}
+              icon={ArrowTrendingUpIcon}
               change="-15%"
               changeType="positive"
             />

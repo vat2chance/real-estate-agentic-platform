@@ -1,0 +1,451 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [ published ]
+
+env:
+  NODE_VERSION: '18'
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # =============================================================================
+  # LINT & TYPECHECK
+  # =============================================================================
+  lint-and-typecheck:
+    name: Lint & TypeCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: |
+            apps/backend/package-lock.json
+            apps/web/package-lock.json
+
+      - name: Install backend dependencies
+        run: |
+          cd apps/backend
+          npm ci
+
+      - name: Install frontend dependencies
+        run: |
+          cd apps/web
+          npm ci
+
+      - name: Lint backend
+        run: |
+          cd apps/backend
+          npm run lint:check
+
+      - name: Lint frontend
+        run: |
+          cd apps/web
+          npm run lint
+
+      - name: TypeCheck backend
+        run: |
+          cd apps/backend
+          npm run typecheck
+
+      - name: TypeCheck frontend
+        run: |
+          cd apps/web
+          npx tsc --noEmit
+
+  # =============================================================================
+  # UNIT TESTS
+  # =============================================================================
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint-and-typecheck
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: apps/backend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd apps/backend
+          npm ci
+
+      - name: Setup test database
+        run: |
+          cd apps/backend
+          cp env.example .env.test
+          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db?schema=public" >> .env.test
+          echo "REDIS_HOST=localhost" >> .env.test
+          echo "REDIS_PORT=6379" >> .env.test
+          echo "JWT_SECRET=test-jwt-secret-key-min-32-chars-long" >> .env.test
+          echo "JWT_REFRESH_SECRET=test-refresh-secret-key-min-32-chars-long" >> .env.test
+
+      - name: Generate Prisma client
+        run: |
+          cd apps/backend
+          npx prisma generate
+
+      - name: Run database migrations
+        run: |
+          cd apps/backend
+          npx prisma migrate deploy
+
+      - name: Run unit tests
+        run: |
+          cd apps/backend
+          npm run test:cov
+
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v3
+        with:
+          file: apps/backend/coverage/lcov.info
+          flags: backend
+          name: backend-coverage
+
+  # =============================================================================
+  # INTEGRATION TESTS
+  # =============================================================================
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: apps/backend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd apps/backend
+          npm ci
+
+      - name: Setup test environment
+        run: |
+          cd apps/backend
+          cp env.example .env.test
+          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db?schema=public" >> .env.test
+          echo "REDIS_HOST=localhost" >> .env.test
+          echo "REDIS_PORT=6379" >> .env.test
+          echo "JWT_SECRET=test-jwt-secret-key-min-32-chars-long" >> .env.test
+          echo "JWT_REFRESH_SECRET=test-refresh-secret-key-min-32-chars-long" >> .env.test
+
+      - name: Generate Prisma client
+        run: |
+          cd apps/backend
+          npx prisma generate
+
+      - name: Run database migrations
+        run: |
+          cd apps/backend
+          npx prisma migrate deploy
+
+      - name: Run integration tests
+        run: |
+          cd apps/backend
+          npm run test:integration
+
+  # =============================================================================
+  # E2E TESTS
+  # =============================================================================
+  e2e-tests:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: integration-tests
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: |
+            apps/backend/package-lock.json
+            apps/web/package-lock.json
+
+      - name: Install backend dependencies
+        run: |
+          cd apps/backend
+          npm ci
+
+      - name: Install frontend dependencies
+        run: |
+          cd apps/web
+          npm ci
+
+      - name: Setup test environment
+        run: |
+          cd apps/backend
+          cp env.example .env.test
+          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_db?schema=public" >> .env.test
+          echo "REDIS_HOST=localhost" >> .env.test
+          echo "REDIS_PORT=6379" >> .env.test
+          echo "JWT_SECRET=test-jwt-secret-key-min-32-chars-long" >> .env.test
+          echo "JWT_REFRESH_SECRET=test-refresh-secret-key-min-32-chars-long" >> .env.test
+
+      - name: Generate Prisma client
+        run: |
+          cd apps/backend
+          npx prisma generate
+
+      - name: Run database migrations
+        run: |
+          cd apps/backend
+          npx prisma migrate deploy
+
+      - name: Build backend
+        run: |
+          cd apps/backend
+          npm run build
+
+      - name: Build frontend
+        run: |
+          cd apps/web
+          npm run build
+
+      - name: Install Playwright
+        run: |
+          cd apps/web
+          npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: |
+          cd apps/backend
+          npm run test:e2e
+
+  # =============================================================================
+  # BUILD & DEPLOY
+  # =============================================================================
+  build-and-deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, unit-tests, integration-tests, e2e-tests]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: |
+            apps/backend/package-lock.json
+            apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          cd apps/backend && npm ci
+          cd ../web && npm ci
+
+      - name: Generate Prisma client
+        run: |
+          cd apps/backend
+          npx prisma generate
+
+      - name: Build backend
+        run: |
+          cd apps/backend
+          npm run build:prod
+
+      - name: Build frontend
+        run: |
+          cd apps/web
+          npm run build
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./apps/backend/Dockerfile.prod
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # =============================================================================
+      # DEPLOY TO PRODUCTION (Replace with your deployment target)
+      # =============================================================================
+      - name: Deploy to Production
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "🚀 Deploying to production..."
+          # Add your deployment commands here
+          # Examples:
+          # - kubectl apply -f k8s/
+          # - fly deploy
+          # - vercel --prod
+          # - netlify deploy --prod
+
+  # =============================================================================
+  # SECURITY SCAN
+  # =============================================================================
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: lint-and-typecheck
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  # =============================================================================
+  # PERFORMANCE TESTS
+  # =============================================================================
+  performance-tests:
+    name: Performance Tests
+    runs-on: ubuntu-latest
+    needs: build-and-deploy
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+
+      - name: Run performance tests
+        run: |
+          # Add your k6 performance tests here
+          echo "Running performance tests..."
+          # k6 run tests/performance/load-test.js

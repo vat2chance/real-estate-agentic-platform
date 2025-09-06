@@ -1,0 +1,50 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Gradient definitions -->
+    <linearGradient id="houseGradientLarge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1E40AF;stop-opacity:1" />
+    </linearGradient>
+    
+    <linearGradient id="roofGradientLarge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#EF4444;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#DC2626;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Shadow filter -->
+    <filter id="shadowLarge" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  
+  <!-- Background circle with subtle gradient -->
+  <circle cx="60" cy="60" r="56" fill="url(#houseGradientLarge)" filter="url(#shadowLarge)"/>
+  
+  <!-- House structure -->
+  <g transform="translate(30, 35)">
+    <!-- Roof -->
+    <path d="M30 8 L8 30 L52 30 Z" fill="url(#roofGradientLarge)"/>
+    
+    <!-- House body -->
+    <rect x="12" y="30" width="36" height="30" fill="white" rx="2"/>
+    
+    <!-- Door -->
+    <rect x="22" y="45" width="16" height="15" fill="url(#houseGradientLarge)" rx="2"/>
+    
+    <!-- Door handle -->
+    <circle cx="34" cy="52" r="1.5" fill="white"/>
+    
+    <!-- Windows -->
+    <rect x="16" y="35" width="8" height="8" fill="url(#houseGradientLarge)" rx="1"/>
+    <rect x="36" y="35" width="8" height="8" fill="url(#houseGradientLarge)" rx="1"/>
+    
+    <!-- Chimney -->
+    <rect x="42" y="15" width="6" height="15" fill="url(#roofGradientLarge)" rx="1"/>
+  </g>
+  
+  <!-- Decorative elements -->
+  <circle cx="22" cy="22" r="2.5" fill="white" opacity="0.6"/>
+  <circle cx="98" cy="30" r="2" fill="white" opacity="0.4"/>
+  <circle cx="90" cy="90" r="2.2" fill="white" opacity="0.5"/>
+  <circle cx="25" cy="95" r="1.8" fill="white" opacity="0.3"/>
+</svg>

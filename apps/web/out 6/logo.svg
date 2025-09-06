@@ -1,0 +1,33 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle with glow effect -->
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge> 
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Main circle background -->
+  <circle cx="32" cy="32" r="28" fill="#2C4B73" filter="url(#glow)"/>
+  
+  <!-- Beehive icon -->
+  <g transform="translate(16, 18)">
+    <!-- Top band -->
+    <ellipse cx="16" cy="6" rx="8" ry="3" fill="#F7C500"/>
+    
+    <!-- Second band -->
+    <ellipse cx="16" cy="12" rx="10" ry="3" fill="#F7C500"/>
+    
+    <!-- Third band -->
+    <ellipse cx="16" cy="18" rx="12" ry="3" fill="#F7C500"/>
+    
+    <!-- Fourth band -->
+    <ellipse cx="16" cy="24" rx="10" ry="3" fill="#F7C500"/>
+    
+    <!-- Bottom band -->
+    <ellipse cx="16" cy="30" rx="8" ry="3" fill="#F7C500"/>
+  </g>
+</svg>

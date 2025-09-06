@@ -4,19 +4,7 @@ import { useState, useEffect } from 'react'
 import { PropertySearch } from '../components/property/PropertySearch'
 import { PropertyGrid } from '../components/property/PropertyGrid'
 import { Navigation } from '../components/layout/Navigation'
-
-interface Property {
-  id: string
-  title: string
-  price: number
-  beds: number
-  baths: number
-  sqft: number
-  location: string
-  image: string
-  propertyType: string
-  agent: string
-}
+import { Property } from '../types/property'
 
 // Mock data for demonstration
 const mockProperties: Property[] = [
@@ -30,7 +18,9 @@ const mockProperties: Property[] = [
     location: 'Downtown, City Center',
     image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&h=300&fit=crop',
     propertyType: 'House',
-    agent: 'Sarah Johnson'
+    agent: 'Sarah Johnson',
+    status: 'active',
+    listingType: 'sale'
   },
   {
     id: '2',
@@ -42,7 +32,9 @@ const mockProperties: Property[] = [
     location: 'Riverside District',
     image: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400&h=300&fit=crop',
     propertyType: 'Condo',
-    agent: 'Mike Chen'
+    agent: 'Mike Chen',
+    status: 'active',
+    listingType: 'sale'
   },
   {
     id: '3',
@@ -54,7 +46,9 @@ const mockProperties: Property[] = [
     location: 'Suburban Heights',
     image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=400&h=300&fit=crop',
     propertyType: 'Townhouse',
-    agent: 'Emily Rodriguez'
+    agent: 'Emily Rodriguez',
+    status: 'active',
+    listingType: 'sale'
   },
   {
     id: '4',
@@ -66,7 +60,9 @@ const mockProperties: Property[] = [
     location: 'Exclusive Hills',
     image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400&h=300&fit=crop',
     propertyType: 'House',
-    agent: 'David Thompson'
+    agent: 'David Thompson',
+    status: 'active',
+    listingType: 'sale'
   },
   {
     id: '5',
@@ -78,7 +74,9 @@ const mockProperties: Property[] = [
     location: 'Business District',
     image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=400&h=300&fit=crop',
     propertyType: 'Multi-Unit',
-    agent: 'Lisa Wang'
+    agent: 'Lisa Wang',
+    status: 'active',
+    listingType: 'sale'
   },
   {
     id: '6',
@@ -90,7 +88,9 @@ const mockProperties: Property[] = [
     location: 'Lakefront Community',
     image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=400&h=300&fit=crop',
     propertyType: 'Cottage',
-    agent: 'Robert Kim'
+    agent: 'Robert Kim',
+    status: 'active',
+    listingType: 'sale'
   }
 ]
 
